@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>✨ Family Wish Wheel</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --yellow:  #FFD93D;
+            --orange:  #FF6B35;
+            --pink:    #FF4FA3;
+            --purple:  #9B5DE5;
+            --blue:    #4CC9F0;
+            --green:   #06D6A0;
+            --white:   #FFFDF7;
+            --dark:    #1A1A2E;
+            --card:    #FFFFFF;
+            --shadow:  0 8px 32px rgba(26,26,46,0.13);
+        }
+
+        body {
+            min-height: 100vh;
+            background: var(--white);
+            font-family: 'Nunito', sans-serif;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Bubbly background blobs */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(circle at 10% 15%, rgba(255,217,61,0.25) 0%, transparent 40%),
+                radial-gradient(circle at 85% 10%, rgba(76,201,240,0.25) 0%, transparent 35%),
+                radial-gradient(circle at 90% 85%, rgba(155,93,229,0.2) 0%, transparent 40%),
+                radial-gradient(circle at 5% 80%, rgba(6,214,160,0.2) 0%, transparent 35%),
+                radial-gradient(circle at 50% 50%, rgba(255,75,163,0.08) 0%, transparent 60%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Floating confetti dots */
+        .bg-dots {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+        .bg-dots span {
+            position: absolute;
+            border-radius: 50%;
+            opacity: 0.15;
+            animation: floatDot linear infinite;
+        }
+
+        @keyframes floatDot {
+            0%   { transform: translateY(110vh) rotate(0deg); }
+            100% { transform: translateY(-10vh) rotate(360deg); }
+        }
+
+        /* ======= Layout ======= */
+        .app-wrapper {
+            position: relative;
+            z-index: 1;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 30px 20px;
+        }
+
+        .app-header {
+            text-align: center;
+            margin-bottom: 28px;
+        }
+
+        .app-header h1 {
+            font-family: 'Fredoka One', cursive;
+            font-size: clamp(2.2rem, 6vw, 3.5rem);
+            line-height: 1.1;
+            background: linear-gradient(135deg, var(--orange) 0%, var(--pink) 40%, var(--purple) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(2px 3px 0 rgba(255,107,53,0.15));
+            letter-spacing: 1px;
+        }
+
+        .app-header p {
+            font-size: 1rem;
+            color: #888;
+            font-weight: 600;
+            margin-top: 6px;
+            letter-spacing: 0.5px;
+        }
+
+        .emoji-row {
+            font-size: 1.5rem;
+            margin-top: 4px;
+            animation: sway 2s ease-in-out infinite;
+        }
+
+        @keyframes sway {
+            0%, 100% { transform: rotate(-5deg); }
+            50% { transform: rotate(5deg); }
+        }
+
+        /* ======= Main columns ======= */
+        .columns {
+            display: flex;
+            gap: 24px;
+            width: 100%;
+            max-width: 1050px;
+            align-items: flex-start;
+        }
+
+        /* ======= Left panel ======= */
+        .left-panel {
+            flex: 1 1 380px;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: 24px;
+            padding: 26px 24px;
+            box-shadow: var(--shadow);
+            border: 2.5px solid transparent;
+            transition: border-color 0.3s;
+        }
+
+        .card:focus-within { border-color: var(--purple); }
+
+        .card-label {
+            font-family: 'Fredoka One', cursive;
+            font-size: 1.1rem;
+            color: var(--purple);
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 140px;
+            resize: vertical;
+            background: #F8F4FF;
+            border: 2px solid #E8DEFF;
+            border-radius: 16px;
+            color: var(--dark);
+            padding: 14px;
+            font-size: 14px;
+            font-family: 'Nunito', sans-serif;
+            font-weight: 600;
+            outline: none;
+            transition: 0.3s;
+            line-height: 1.7;
+        }
+
+        textarea:focus {
+            border-color: var(--purple);
+            background: #fff;
+            box-shadow: 0 0 0 4px rgba(155,93,229,0.1);
+        }
+
+        textarea::placeholder { color: #bbb; font-weight: 400; }
+
+        .counter-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 14px;
+            border-radius: 50px;
+            font-size: 13px;
+            font-weight: 800;
+        }
+
+        .badge-purple { background: #EDE4FF; color: var(--purple); }
+        .badge-green  { background: #D4FAF0; color: #05A880; }
+
+        /* ======= Wheel area ======= */
+        .wheel-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .wheel-track {
+            position: relative;
+            width: 200px;
+            height: 200px;
+        }
+
+        .wheel-ring {
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            border: 6px dashed var(--yellow);
+            animation: none;
+        }
+
+        .wheel-ring.spinning {
+            animation: spin 0.35s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .wheel-inner {
+            position: absolute;
+            inset: 14px;
+            background: linear-gradient(135deg, #fff7e0, #ffe8f5);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 72px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.08), inset 0 2px 8px rgba(255,255,255,0.8);
+            transition: transform 0.3s;
+        }
+
+        .wheel-inner.bump {
+            animation: bump 0.3s ease;
+        }
+
+        @keyframes bump {
+            0%,100% { transform: scale(1); }
+            50% { transform: scale(1.18); }
+        }
+
+        /* decorative orbiting dot */
+        .orbit-dot {
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            background: var(--pink);
+            border-radius: 50%;
+            top: 4px;
+            left: 50%;
+            transform-origin: 0 96px;
+            transform: translateX(-50%);
+            box-shadow: 0 0 8px var(--pink);
+        }
+
+        .orbit-dot.spinning {
+            animation: orbitSpin 0.35s linear infinite;
+        }
+
+        @keyframes orbitSpin {
+            to { transform: translateX(-50%) rotate(360deg); }
+        }
+
+        /* ======= Spin button ======= */
+        .btn-spin {
+            font-family: 'Fredoka One', cursive;
+            font-size: 1.35rem;
+            letter-spacing: 1.5px;
+            padding: 16px 50px;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(135deg, var(--orange) 0%, var(--pink) 60%, var(--purple) 100%);
+            color: #fff;
+            box-shadow: 0 6px 20px rgba(255,75,163,0.35), 0 2px 0 rgba(0,0,0,0.08);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn-spin::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.18) 0%, transparent 60%);
+        }
+
+        .btn-spin:hover:not(:disabled) {
+            transform: translateY(-3px) scale(1.04);
+            box-shadow: 0 12px 30px rgba(255,75,163,0.45);
+        }
+
+        .btn-spin:active:not(:disabled) { transform: translateY(0) scale(0.97); }
+
+        .btn-spin:disabled {
+            background: #ddd;
+            color: #aaa;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+
+        /* ======= Right panel – Wish history ======= */
+        .right-panel {
+            flex: 0 0 300px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            position: sticky;
+            top: 30px;
+        }
+
+        .history-card {
+            background: var(--card);
+            border-radius: 24px;
+            padding: 22px 20px;
+            box-shadow: var(--shadow);
+            min-height: 400px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .history-title {
+            font-family: 'Fredoka One', cursive;
+            font-size: 1.2rem;
+            color: var(--orange);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 2.5px dashed #FFE5D6;
+        }
+
+        .history-empty {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #ccc;
+            font-size: 0.95rem;
+            gap: 10px;
+        }
+
+        .history-empty .empty-icon { font-size: 3rem; }
+
+        .wish-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            overflow-y: auto;
+            max-height: 500px;
+            padding-right: 4px;
+        }
+
+        .wish-list::-webkit-scrollbar { width: 5px; }
+        .wish-list::-webkit-scrollbar-track { background: #f5f5f5; border-radius: 10px; }
+        .wish-list::-webkit-scrollbar-thumb { background: #e0d0ff; border-radius: 10px; }
+
+        .wish-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            background: linear-gradient(135deg, #FFF8E7, #FFF0FB);
+            border-radius: 14px;
+            padding: 12px 14px;
+            animation: slideIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 2px solid transparent;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(30px) scale(0.9); }
+            to   { opacity: 1; transform: translateX(0) scale(1); }
+        }
+
+        .wish-number {
+            flex-shrink: 0;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Fredoka One', cursive;
+            font-size: 0.95rem;
+            color: #fff;
+            font-weight: 900;
+        }
+
+        .wish-text-item {
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: var(--dark);
+            line-height: 1.4;
+            padding-top: 4px;
+            word-break: break-word;
+        }
+
+        /* Rotating number colors */
+        .wish-item:nth-child(6n+1) .wish-number { background: var(--orange); }
+        .wish-item:nth-child(6n+2) .wish-number { background: var(--pink); }
+        .wish-item:nth-child(6n+3) .wish-number { background: var(--purple); }
+        .wish-item:nth-child(6n+4) .wish-number { background: var(--blue); }
+        .wish-item:nth-child(6n+5) .wish-number { background: var(--green); }
+        .wish-item:nth-child(6n+0) .wish-number { background: #FF9F1C; }
+
+        .wish-item:nth-child(6n+1) { border-color: #FFE8D6; }
+        .wish-item:nth-child(6n+2) { border-color: #FFD6EC; }
+        .wish-item:nth-child(6n+3) { border-color: #EDE4FF; }
+        .wish-item:nth-child(6n+4) { border-color: #D6F4FF; }
+        .wish-item:nth-child(6n+5) { border-color: #D4FAF0; }
+        .wish-item:nth-child(6n+0) { border-color: #FFEACC; }
+
+        .clear-btn {
+            margin-top: 14px;
+            background: none;
+            border: 2px dashed #FFD0E0;
+            border-radius: 50px;
+            color: var(--pink);
+            font-family: 'Nunito', sans-serif;
+            font-size: 0.88rem;
+            font-weight: 800;
+            padding: 8px 18px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .clear-btn:hover { background: #FFF0F5; }
+
+        /* ======= Winner Overlay ======= */
+        #winnerOverlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(26,26,46,0.7);
+            backdrop-filter: blur(12px);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            padding: 20px;
+        }
+
+        .winner-card {
+            background: #fff;
+            border-radius: 32px;
+            padding: 50px 44px;
+            text-align: center;
+            max-width: 480px;
+            width: 100%;
+            box-shadow: 0 30px 80px rgba(155,93,229,0.3);
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .winner-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 8px;
+            background: linear-gradient(90deg, var(--yellow), var(--orange), var(--pink), var(--purple), var(--blue), var(--green));
+        }
+
+        @keyframes popIn {
+            from { opacity: 0; transform: scale(0.6) rotate(-4deg); }
+            to   { opacity: 1; transform: scale(1) rotate(0deg); }
+        }
+
+        .winner-emoji {
+            font-size: 5rem;
+            display: block;
+            margin-bottom: 10px;
+            animation: bounce 0.6s ease infinite alternate;
+        }
+
+        @keyframes bounce {
+            from { transform: translateY(0); }
+            to   { transform: translateY(-12px); }
+        }
+
+        .winner-label {
+            font-family: 'Fredoka One', cursive;
+            font-size: 1rem;
+            color: #bbb;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            margin-bottom: 14px;
+        }
+
+        .winner-wish {
+            font-family: 'Fredoka One', cursive;
+            font-size: clamp(1.6rem, 5vw, 2.4rem);
+            background: linear-gradient(135deg, var(--orange), var(--pink), var(--purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            line-height: 1.2;
+            margin-bottom: 32px;
+        }
+
+        .btn-close {
+            font-family: 'Fredoka One', cursive;
+            font-size: 1.1rem;
+            padding: 14px 40px;
+            border: none;
+            border-radius: 50px;
+            background: linear-gradient(135deg, var(--purple), var(--blue));
+            color: #fff;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(155,93,229,0.35);
+            transition: transform 0.2s;
+        }
+
+        .btn-close:hover { transform: scale(1.06); }
+
+        /* ======= Responsive ======= */
+        @media (max-width: 740px) {
+            .columns { flex-direction: column; }
+            .right-panel { flex: unset; width: 100%; position: static; }
+            .history-card { min-height: 200px; }
+            .wish-list { max-height: 300px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Floating background dots -->
+<div class="bg-dots" id="bgDots"></div>
+
+<div class="app-wrapper">
+    <header class="app-header">
+        <h1>✨ Magic Wish Wheel</h1>
+        <p>Гэр бүлийн хүслүүдийн эргэлт</p>
+        <div class="emoji-row">🎪 🎠 🎡 🎢 🎪</div>
+    </header>
+
+    <div class="columns">
+
+        <!-- ===== LEFT PANEL ===== -->
+        <div class="left-panel">
+            <!-- Input card -->
+            <div class="card">
+                <div class="card-label">📝 Хүслүүдээ бичнэ үү</div>
+                <textarea id="wishInput" placeholder="Жишээ нь:&#10;Цирк үзэх&#10;Пицца идэх&#10;Киноны газарт очих&#10;Паркт тоглох&#10;..."></textarea>
+                <div class="counter-row">
+                    <span class="badge badge-purple">🎯 Нийт: <span id="wishCount">0</span></span>
+                    <span class="badge badge-green" id="remainBadge">✅ Үлдсэн: <span id="remainCount">0</span></span>
+                </div>
+            </div>
+
+            <!-- Wheel card -->
+            <div class="card" style="align-items:center; display:flex; flex-direction:column; gap:18px; padding: 32px 24px;">
+                <div class="wheel-track">
+                    <div class="wheel-ring" id="wheelRing"></div>
+                    <div class="orbit-dot" id="orbitDot"></div>
+                    <div class="wheel-inner" id="wheelInner">🎡</div>
+                </div>
+                <button class="btn-spin" id="spinBtn" onclick="startSelection()">🎲 Эргүүлэх!</button>
+            </div>
+        </div>
+
+        <!-- ===== RIGHT PANEL ===== -->
+        <div class="right-panel">
+            <div class="history-card">
+                <div class="history-title">
+                    🏆 Биелсэн хүслүүд
+                    <span class="badge badge-purple" style="margin-left:auto; font-size:12px;" id="wonCount">0</span>
+                </div>
+
+                <div class="history-empty" id="historyEmpty">
+                    <span class="empty-icon">🌈</span>
+                    <span>Эхлэхэд хүслүүд<br>энд харагдана!</span>
+                </div>
+
+                <ul class="wish-list" id="wishList"></ul>
+
+                <button class="clear-btn" id="clearBtn" onclick="clearHistory()" style="display:none;">🗑 Цэвэрлэх</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ===== Winner Overlay ===== -->
+<div id="winnerOverlay">
+    <div class="winner-card">
+        <span class="winner-emoji" id="winnerEmoji">🎉</span>
+        <div class="winner-label">Биелэх хүсэл тодорлоо!</div>
+        <div class="winner-wish" id="selectedWishDisplay"></div>
+        <button class="btn-close" onclick="closeWinner()">✨ Хаах</button>
+    </div>
+</div>
+
+<script>
+    /* ===== Background floating dots ===== */
+    const colors = ['#FFD93D','#FF6B35','#FF4FA3','#9B5DE5','#4CC9F0','#06D6A0'];
+    const dotsContainer = document.getElementById('bgDots');
+    for (let i = 0; i < 28; i++) {
+        const s = document.createElement('span');
+        const size = Math.random() * 22 + 8;
+        s.style.cssText = `
+            width:${size}px; height:${size}px;
+            left:${Math.random()*100}%;
+            background:${colors[i % colors.length]};
+            animation-duration:${Math.random()*15+10}s;
+            animation-delay:${Math.random()*-20}s;
+        `;
+        dotsContainer.appendChild(s);
+    }
+
+    /* ===== App State ===== */
+    let wishes = [];
+    let wonWishes = [];
+    const emojis = ['🎡','🎢','🎠','🎪','🎭','🎲','🌟','🎯','🎊','🎁','🎈','🌈'];
+
+    /* ===== Input sync ===== */
+    document.getElementById('wishInput').addEventListener('input', function() {
+        wishes = this.value.split('\n').filter(w => w.trim() !== '');
+        updateCounters();
+    });
+
+    function updateCounters() {
+        document.getElementById('wishCount').textContent = wishes.length + wonWishes.length;
+        document.getElementById('remainCount').textContent = wishes.length;
+        document.getElementById('wonCount').textContent = wonWishes.length;
+    }
+
+    /* ===== Spin ===== */
+    function startSelection() {
+        if (wishes.length === 0) {
+            shakeBtn();
+            return;
+        }
+
+        const btn = document.getElementById('spinBtn');
+        const ring = document.getElementById('wheelRing');
+        const inner = document.getElementById('wheelInner');
+        const orbit = document.getElementById('orbitDot');
+
+        btn.disabled = true;
+        ring.classList.add('spinning');
+        orbit.classList.add('spinning');
+
+        let emojiIdx = 0;
+        const emojiInterval = setInterval(() => {
+            inner.textContent = emojis[emojiIdx % emojis.length];
+            emojiIdx++;
+        }, 120);
+
+        setTimeout(() => {
+            clearInterval(emojiInterval);
+            ring.classList.remove('spinning');
+            orbit.classList.remove('spinning');
+
+            const index = Math.floor(Math.random() * wishes.length);
+            const win = wishes[index].trim();
+
+            wishes.splice(index, 1);
+            document.getElementById('wishInput').value = wishes.join('\n');
+            updateCounters();
+
+            inner.textContent = '🌟';
+            inner.classList.add('bump');
+            setTimeout(() => inner.classList.remove('bump'), 300);
+
+            wonWishes.push(win);
+            addToHistory(win, wonWishes.length);
+
+            showWinner(win);
+            btn.disabled = false;
+        }, 2600);
+    }
+
+    function shakeBtn() {
+        const btn = document.getElementById('spinBtn');
+        btn.style.animation = 'shake 0.4s ease';
+        setTimeout(() => btn.style.animation = '', 400);
+    }
+
+    /* ===== History ===== */
+    function addToHistory(wish, num) {
+        document.getElementById('historyEmpty').style.display = 'none';
+        document.getElementById('clearBtn').style.display = 'block';
+
+        const li = document.createElement('li');
+        li.className = 'wish-item';
+        li.innerHTML = `
+            <span class="wish-number">${num}</span>
+            <span class="wish-text-item">${wish}</span>
+        `;
+        document.getElementById('wishList').prepend(li);
+    }
+
+    function clearHistory() {
+        wonWishes = [];
+        document.getElementById('wishList').innerHTML = '';
+        document.getElementById('historyEmpty').style.display = 'flex';
+        document.getElementById('clearBtn').style.display = 'none';
+        updateCounters();
+    }
+
+    /* ===== Winner overlay ===== */
+    const winnerEmojis = ['🎉','🌟','🎊','🥳','✨','🎁','🌈','🏆'];
+
+    function showWinner(wish) {
+        document.getElementById('selectedWishDisplay').textContent = wish;
+        document.getElementById('winnerEmoji').textContent = winnerEmojis[Math.floor(Math.random() * winnerEmojis.length)];
+        document.getElementById('winnerOverlay').style.display = 'flex';
+
+        // Big confetti burst
+        confetti({ particleCount: 120, spread: 100, origin: { y: 0.55 }, colors: ['#FFD93D','#FF6B35','#FF4FA3','#9B5DE5','#4CC9F0','#06D6A0'] });
+        setTimeout(() => confetti({ particleCount: 80, angle: 60,  spread: 70, origin: { x: 0, y: 0.6 }, colors: ['#FFD93D','#FF4FA3','#9B5DE5'] }), 300);
+        setTimeout(() => confetti({ particleCount: 80, angle: 120, spread: 70, origin: { x: 1, y: 0.6 }, colors: ['#4CC9F0','#06D6A0','#FF6B35'] }), 300);
+    }
+
+    function closeWinner() {
+        document.getElementById('winnerOverlay').style.display = 'none';
+    }
+
+    /* shake keyframe */
+    const styleEl = document.createElement('style');
+    styleEl.textContent = `@keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-8px)} 40%{transform:translateX(8px)} 60%{transform:translateX(-6px)} 80%{transform:translateX(6px)} }`;
+    document.head.appendChild(styleEl);
+</script>
+</body>
+</html>
